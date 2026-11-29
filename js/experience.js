@@ -52,6 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
       experiences = await window.ExperienceApi.listAll();
       render();
     } catch (error) {
+      // 목록을 불러오지 못하면 오류를 목록 자리에 표시한다
       list.innerHTML =
         '<div class="empty">' +
         escapeHtml(error.message) +
@@ -100,8 +101,10 @@ document.addEventListener("DOMContentLoaded", function () {
       status.textContent = result.message || "경험을 저장했어요.";
       await load();
     } catch (error) {
+      // 저장 실패 내용을 보여주고 finally에서 버튼을 복구한다
       status.textContent = error.message;
     } finally {
+      // 요청이 끝났으니 버튼을 다시 누를 수 있게 한다
       button.disabled = false;
     }
   });
@@ -136,7 +139,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("cancel-button").hidden = false;
         form.scrollIntoView({ behavior: "smooth" });
       } else if (action === "convert") {
-        // 변환 결과가 있으면 바로 계정에 저장한다
+        // 변환 초안을 받은 뒤 역량이 있으면 저장 API를 별도로 호출한다
         cardStatus.textContent = "Gemini가 경험을 분석하고 있습니다...";
         var response = await window.ExperienceApi.convert(id);
         var conversion = response.data;
@@ -151,8 +154,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
     } catch (error) {
+      // 삭제·수정·변환 중 발생한 오류를 경험 카드에 표시한다
       cardStatus.textContent = error.message;
     } finally {
+      // 어떤 동작이든 끝나면 카드 버튼을 다시 활성화한다
       button.disabled = false;
     }
   });

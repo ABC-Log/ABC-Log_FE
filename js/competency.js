@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     // 역량 설명, 내 경험, 경험별 변환 결과를 함께 불러온다
     var catalog = await window.CompetencyApi.list();
     var experiences = await window.ExperienceApi.listAll();
+    // 경험별 결과 조회를 병렬로 처리해 전체 화면 대기 시간을 줄인다
     var records = await Promise.all(
       experiences.map(async function (experience) {
         return {
@@ -99,6 +100,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       ? cards.join("")
       : '<div class="empty"><p>경험 기록에서 AI 역량 변환을 실행하면 결과가 여기에 저장됩니다.</p></div>';
   } catch (error) {
+    // 목록 조회가 실패하면 오류와 다시 로그인할 링크를 보여준다
     summary.innerHTML =
       '<div class="empty">' +
       escapeHtml(error.message) +
@@ -122,8 +124,10 @@ document.addEventListener("DOMContentLoaded", async function () {
       );
       status.textContent = "최종 문장을 저장했어요.";
     } catch (error) {
+      // 저장 실패는 해당 결과 카드에 알려준다
       status.textContent = error.message;
     } finally {
+      // 저장 성공·실패 모두 버튼을 다시 활성화한다
       button.disabled = false;
     }
   });

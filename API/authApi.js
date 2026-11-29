@@ -26,6 +26,7 @@
           await window.APIClient.request("/users/logout", { method: "POST" });
         }
       } finally {
+        // 서버 로그아웃이 실패해도 브라우저에 남은 토큰은 지운다
         window.APIClient.clearSession();
       }
     },

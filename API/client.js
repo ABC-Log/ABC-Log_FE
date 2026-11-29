@@ -12,6 +12,7 @@
     try {
       return sessionStorage.getItem(key);
     } catch (error) {
+      // 저장소를 쓸 수 없는 환경에서는 값이 없는 것으로 처리한다
       return null;
     }
   }
@@ -35,12 +36,14 @@
     try {
       return JSON.parse(read(USER_KEY) || "null");
     } catch (error) {
+      // 사용자 정보가 잘못 저장돼 있어도 화면 처리는 계속한다
       return null;
     }
   }
 
   // access token이 만료되면 refresh token으로 새 토큰 쌍을 받는다
   async function refreshAccessToken() {
+    // 갱신 중인 요청이 있으면 새로 보내지 않고 결과를 함께 기다린다
     if (refreshRequest) return refreshRequest;
 
     var refreshToken = read(REFRESH_KEY);
@@ -57,6 +60,7 @@
           clearSession();
           throw new Error(result.message || "로그인이 만료되었습니다.");
         }
+        // 서버가 refresh token도 교체하므로 새 토큰 쌍을 모두 저장한다
         saveSession(result.data, getUser());
         return result.data.accessToken;
       })
@@ -96,6 +100,7 @@
       !alreadyRetried
     ) {
       await refreshAccessToken();
+      // 갱신된 access token으로 원래 요청을 한 번만 다시 보낸다
       return request(path, Object.assign({}, settings, { _retried: true }));
     }
 
@@ -103,6 +108,7 @@
     try {
       result = await response.json();
     } catch (error) {
+      // JSON이 아닌 응답도 공통 오류 처리로 이어지게 기본 메시지를 둔다
       result = { message: "서버 응답을 읽지 못했습니다." };
     }
     // 서버 오류를 화면에서 읽을 수 있는 예외로 바꾼다

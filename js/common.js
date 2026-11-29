@@ -60,6 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
           await window.AuthApi.logout();
         } catch (error) {
+          // 로그아웃 요청이 실패해도 화면에서는 현재 세션을 정리한다
           window.APIClient.clearSession();
         }
         location.href = "index.html";

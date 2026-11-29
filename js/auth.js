@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // 서버에서 받은 오류를 화면에 표시한다
         status.textContent = error.message;
       } finally {
+        // 성공 여부와 관계없이 다시 제출할 수 있게 버튼을 켠다
         button.disabled = false;
       }
     });
@@ -58,6 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
       } catch (error) {
         status.textContent = error.message;
       } finally {
+        // 로그인 요청이 끝나면 버튼을 다시 사용할 수 있게 한다
         button.disabled = false;
       }
     });

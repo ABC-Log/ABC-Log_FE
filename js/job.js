@@ -57,6 +57,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   try {
     // 경험별 변환 결과에서 추천에 쓸 역량 ID를 모은다
+    // 경험마다 따로 저장된 변환 결과를 한 번에 가져온다
     var experiences = await window.ExperienceApi.listAll();
     var conversions = await Promise.all(
       experiences.map(function (item) {
@@ -67,6 +68,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     conversions.forEach(function (items) {
       items.forEach(function (conversion) {
         (conversion.competencies || []).forEach(function (competency) {
+          // 여러 경험에서 반복된 역량은 추천 요청에 한 번만 포함한다
           if (ids.indexOf(competency.competencyId) === -1)
             ids.push(competency.competencyId);
         });
@@ -89,6 +91,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       "개와 연결되는 직무를 보여줍니다. 직무 예시는 탐색을 돕기 위한 안내입니다.";
     render();
   } catch (error) {
+    // 추천 요청이 실패하면 원인을 안내하고 다시 로그인할 수 있게 한다
     note.textContent = error.message;
     list.innerHTML =
       '<div class="empty"><a href="login.html">다시 로그인</a></div>';

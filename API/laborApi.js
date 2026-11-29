@@ -13,6 +13,7 @@
       try {
         result = await response.json();
       } catch (error) {
+        // JSON이 아닌 응답은 안내 문구가 있는 오류로 바꾼다
         throw new Error("근로 안내 응답을 읽지 못했습니다.");
       }
       if (!response.ok || result.success === false) {
