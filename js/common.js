@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var headerSlot = document.getElementById("site-header");
   if (headerSlot) {
     headerSlot.innerHTML =
-      '<a class="skip-link" href="#main">본문 바로가기</a><header class="site-header"><div class="header-inner"><a class="brand" href="index.html">Career<span>Log</span></a><nav aria-label="주 메뉴"><a href="index.html">홈</a><a href="experience.html">경험 기록</a><a href="competency.html">역량 정리</a><a href="job.html">직무 탐색</a><a href="labor.html">노동권 확인</a></nav><div class="auth-links"></div><button class="menu-button" type="button" aria-label="메뉴 열기" aria-expanded="false">☰</button></div></header>';
+      '<a class="skip-link" href="#main">본문 바로가기</a><header class="site-header"><div class="header-inner"><a class="brand" href="index.html">ABC<span>Log</span></a><nav aria-label="주 메뉴"><a href="index.html">홈</a><a href="experience.html">경험 기록</a><a href="competency.html">역량 정리</a><a href="job.html">직무 탐색</a><a href="labor.html">노동권 확인</a></nav><div class="auth-links"></div><button class="menu-button" type="button" aria-label="메뉴 열기" aria-expanded="false">☰</button></div></header>';
   }
 
   var footerSlot = document.getElementById("site-footer");
