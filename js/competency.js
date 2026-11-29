@@ -1,53 +1,130 @@
-document.addEventListener("DOMContentLoaded", function () {
-  var items = getExperiences();
-  var counts = {};
-  items.forEach(function (item) {
-    (item.skills || "").split(",").forEach(function (raw) {
-      var skill = raw.trim();
-      if (skill) counts[skill] = (counts[skill] || 0) + 1;
-    });
-  });
-  var names = Object.keys(counts).sort(function (a, b) {
-    return counts[b] - counts[a];
-  });
+// 저장된 변환 결과를 모아 역량별 사용 횟수와 문장을 보여준다
+document.addEventListener("DOMContentLoaded", async function () {
+  if (!requireLogin()) return;
+
   var summary = document.getElementById("skill-summary");
-  summary.innerHTML = names.length
-    ? names
-        .map(function (name) {
-          return (
-            '<div class="panel skill-card"><span>✦</span><h3>' +
-            escapeHtml(name) +
-            "</h3><p>" +
-            counts[name] +
-            "개 경험에서 사용</p></div>"
-          );
-        })
-        .join("")
-    : '<div class="empty"><strong>아직 정리할 역량이 없어요</strong><p>경험 기록에서 사용한 역량을 입력해 주세요.</p><a class="button primary" href="experience.html">경험 기록하기</a></div>';
   var list = document.getElementById("skill-experiences");
-  list.innerHTML = items.length
-    ? items
-        .map(function (item) {
-          return (
-            '<article class="panel"><h3>' +
-            escapeHtml(item.workplace) +
-            "</h3><p>" +
-            escapeHtml(item.role) +
-            "</p><div>" +
-            (item.skills || "")
-              .split(",")
-              .filter(function (skill) {
-                return skill.trim();
-              })
-              .map(function (skill) {
+  summary.innerHTML =
+    '<div class="empty">저장한 역량 변환 결과를 불러오는 중입니다...</div>';
+
+  try {
+    // 역량 설명, 내 경험, 경험별 변환 결과를 함께 불러온다
+    var catalog = await window.CompetencyApi.list();
+    var experiences = await window.ExperienceApi.listAll();
+    var records = await Promise.all(
+      experiences.map(async function (experience) {
+        return {
+          experience: experience,
+          conversions: await window.ExperienceApi.listConversions(
+            experience.experienceId,
+          ),
+        };
+      }),
+    );
+
+    // 변환 결과에 나온 역량의 횟수를 센다
+    var counts = {};
+    records.forEach(function (record) {
+      record.conversions.forEach(function (conversion) {
+        (conversion.competencies || []).forEach(function (competency) {
+          var name = competency.name || competency.competencyId;
+          counts[name] = (counts[name] || 0) + 1;
+        });
+      });
+    });
+
+    // 역량 요약과 문장 수정 카드를 화면에 그린다
+    var names = Object.keys(counts).sort(function (a, b) {
+      return counts[b] - counts[a];
+    });
+    summary.innerHTML = names.length
+      ? names
+          .map(function (name) {
+            var item = catalog.find(function (entry) {
+              return entry.name === name;
+            });
+            return (
+              '<div class="panel skill-card" title="' +
+              escapeHtml(item ? item.description : "") +
+              '"><span>✦</span><h3>' +
+              escapeHtml(name) +
+              "</h3><p>" +
+              counts[name] +
+              "개 변환 결과에서 발견</p></div>"
+            );
+          })
+          .join("")
+      : '<div class="empty"><strong>저장된 역량이 없어요</strong><p>경험 기록에서 AI 역량 변환을 실행해 보세요.</p><a class="button primary" href="experience.html">경험 기록하기</a></div>';
+
+    var cards = [];
+    records.forEach(function (record) {
+      record.conversions.forEach(function (conversion) {
+        cards.push(
+          '<article class="panel"><h3>' +
+            escapeHtml(record.experience.industry) +
+            " · " +
+            escapeHtml(record.experience.jobTitle) +
+            "</h3>" +
+            "<div>" +
+            (conversion.competencies || [])
+              .map(function (item) {
                 return (
-                  '<span class="badge">' + escapeHtml(skill.trim()) + "</span>"
+                  '<span class="badge" title="' +
+                  escapeHtml(item.evidence || "") +
+                  '">' +
+                  escapeHtml(item.name || item.competencyId) +
+                  "</span>"
                 );
               })
               .join("") +
-            "</div></article>"
-          );
-        })
-        .join("")
-    : '<div class="empty"><p>기록된 경험이 없습니다.</p></div>';
+            "</div><p>" +
+            escapeHtml(conversion.draftSentence || "") +
+            "</p>" +
+            '<label for="sentence-' +
+            escapeHtml(conversion.conversionId) +
+            '">최종 문장</label>' +
+            '<textarea id="sentence-' +
+            escapeHtml(conversion.conversionId) +
+            '" maxlength="1000" data-sentence>' +
+            escapeHtml(conversion.finalSentence || "") +
+            "</textarea>" +
+            '<button class="button small secondary" type="button" data-save-conversion="' +
+            escapeHtml(conversion.conversionId) +
+            '">문장 저장</button>' +
+            '<p class="status" role="status" data-save-status></p></article>',
+        );
+      });
+    });
+    list.innerHTML = cards.length
+      ? cards.join("")
+      : '<div class="empty"><p>경험 기록에서 AI 역량 변환을 실행하면 결과가 여기에 저장됩니다.</p></div>';
+  } catch (error) {
+    summary.innerHTML =
+      '<div class="empty">' +
+      escapeHtml(error.message) +
+      ' <a href="login.html">다시 로그인</a></div>';
+    list.innerHTML = "";
+  }
+
+  // 수정한 최종 문장을 백엔드에 저장한다
+  list.addEventListener("click", async function (event) {
+    var button = event.target.closest("[data-save-conversion]");
+    if (!button) return;
+    var card = button.closest("article");
+    var sentence = card.querySelector("[data-sentence]").value.trim();
+    var status = card.querySelector("[data-save-status]");
+    button.disabled = true;
+    status.textContent = "저장 중입니다...";
+    try {
+      await window.ExperienceApi.updateConversion(
+        button.dataset.saveConversion,
+        sentence,
+      );
+      status.textContent = "최종 문장을 저장했어요.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
 });

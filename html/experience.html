@@ -6,6 +6,9 @@
     <title>경험 기록 | ABCLog</title>
     <link rel="stylesheet" href="../css/index.css" />
     <link rel="stylesheet" href="../css/experience.css" />
+    <script src="../API/client.js" defer></script>
+    <script src="../API/authApi.js" defer></script>
+    <script src="../API/experienceApi.js" defer></script>
     <script src="../js/common.js" defer></script>
     <script src="../js/experience.js" defer></script>
   </head>
@@ -32,11 +35,11 @@
             <form id="experience-form" class="panel">
               <input type="hidden" id="edit-id" />
               <div class="field">
-                <label for="workplace">일한 곳 *</label
+                <label for="workplace">업종 *</label
                 ><input
                   id="workplace"
-                  maxlength="60"
-                  placeholder="예: 동네 카페"
+                  maxlength="50"
+                  placeholder="예: 카페·음식점·판매"
                   required
                 />
               </div>
@@ -44,38 +47,37 @@
                 <label for="role">맡은 일 *</label
                 ><input
                   id="role"
-                  maxlength="80"
+                  maxlength="50"
                   placeholder="예: 주문 접수와 음료 제조"
                   required
                 />
               </div>
               <div class="field">
-                <label for="period">근무 기간</label
-                ><input
-                  id="period"
-                  maxlength="60"
-                  placeholder="예: 2025.03 ~ 2025.08"
-                />
+                <label for="started-at">근무 시작일 *</label
+                ><input id="started-at" type="date" required />
+              </div>
+              <div class="field">
+                <label for="ended-at">근무 종료일 *</label
+                ><input id="ended-at" type="date" required />
+              </div>
+              <div class="field">
+                <label
+                  ><input id="is-current" type="checkbox" /> 현재 근무 중</label
+                >
               </div>
               <div class="field">
                 <label for="detail">내가 실제로 한 일 *</label
                 ><textarea
                   id="detail"
-                  maxlength="500"
+                  maxlength="1000"
                   placeholder="구체적인 업무, 해결한 문제, 기억나는 성과를 적어 보세요."
                   required
                 ></textarea>
               </div>
-              <div class="field">
-                <label for="skills">사용한 역량</label
-                ><input
-                  id="skills"
-                  maxlength="150"
-                  placeholder="예: 소통, 협업, 문제 해결"
-                /><span class="hint"
-                  >쉼표로 구분해 주세요. 역량 정리 화면에 모입니다.</span
-                >
-              </div>
+              <p class="hint">
+                경험을 저장한 뒤 AI 역량 변환을 실행하면 경험 내용에 맞는 역량을
+                찾아줍니다.
+              </p>
               <button class="button primary" type="submit" id="save-button">
                 경험 저장하기</button
               ><button
@@ -92,7 +94,7 @@
           <div>
             <div class="section-title">
               <h2>나의 경험 <span id="experience-count">0</span></h2>
-              <p>기록은 현재 브라우저에 저장됩니다.</p>
+              <p>경험은 로그인한 계정에 저장됩니다.</p>
             </div>
             <div id="experience-list"></div>
           </div>

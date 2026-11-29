@@ -1,105 +1,96 @@
-document.addEventListener("DOMContentLoaded", function () {
-  var jobs = [
-    {
-      name: "고객 서비스",
-      category: "서비스",
-      text: "고객의 질문을 듣고 문제를 해결하며 좋은 이용 경험을 만드는 일",
-      skills: ["소통", "문제 해결", "고객 응대"],
-    },
-    {
-      name: "매장 운영",
-      category: "운영",
-      text: "재고와 일정, 현장 업무를 관리해 매장이 원활히 돌아가게 하는 일",
-      skills: ["책임감", "시간 관리", "협업"],
-    },
-    {
-      name: "사무 지원",
-      category: "사무",
-      text: "자료를 정리하고 문서를 작성하며 팀의 업무를 지원하는 일",
-      skills: ["문서 작성", "꼼꼼함", "정리"],
-    },
-    {
-      name: "콘텐츠 기획",
-      category: "기획",
-      text: "고객이 필요로 하는 정보를 찾아 콘텐츠와 홍보 방식을 구상하는 일",
-      skills: ["기획", "창의력", "소통"],
-    },
-    {
-      name: "행사 운영",
-      category: "운영",
-      text: "행사 준비부터 현장 안내까지 여러 사람과 협력해 진행하는 일",
-      skills: ["협업", "문제 해결", "소통"],
-    },
-    {
-      name: "교육 운영 지원",
-      category: "서비스",
-      text: "학습자 안내와 일정, 자료 관리를 맡아 교육을 돕는 일",
-      skills: ["설명", "책임감", "정리"],
-    },
-  ];
-  var mySkills = [];
-  getExperiences().forEach(function (item) {
-    (item.skills || "").split(",").forEach(function (raw) {
-      var skill = raw.trim();
-      if (skill && mySkills.indexOf(skill) === -1) mySkills.push(skill);
-    });
-  });
-  document.getElementById("match-note").textContent = mySkills.length
-    ? "내가 기록한 역량: " +
-      mySkills.join(", ") +
-      " · 겹치는 역량이 있는 직무를 먼저 보여줍니다."
-    : "경험을 기록하면 입력한 역량과 겹치는 직무를 먼저 볼 수 있습니다.";
-  function overlap(job) {
-    return job.skills.filter(function (skill) {
-      return mySkills.indexOf(skill) !== -1;
-    }).length;
-  }
+// 저장된 역량으로 직무 추천을 받아 검색 결과를 보여준다
+document.addEventListener("DOMContentLoaded", async function () {
+  if (!requireLogin()) return;
+
+  var note = document.getElementById("match-note");
+  var list = document.getElementById("job-list");
+  var search = document.getElementById("job-search");
+  var recommendations = [];
+  note.textContent = "저장된 역량을 바탕으로 직무를 불러오는 중입니다...";
+
+  // 검색어와 일치하는 추천 직무만 화면에 표시한다
   function render() {
-    var query = document
-      .getElementById("job-search")
-      .value.trim()
-      .toLowerCase();
-    var filter = document.getElementById("job-filter").value;
-    var results = jobs
-      .filter(function (job) {
-        return (
-          (filter === "all" || job.category === filter) &&
-          (job.name + job.text + job.skills.join(" "))
-            .toLowerCase()
-            .indexOf(query) !== -1
-        );
-      })
-      .sort(function (a, b) {
-        return overlap(b) - overlap(a);
-      });
-    document.getElementById("job-list").innerHTML = results.length
+    var query = search.value.trim().toLowerCase();
+    var results = recommendations.filter(function (job) {
+      return [
+        job.name,
+        (job.mainTasks || []).join(" "),
+        (job.competencies || []).join(" "),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
+    });
+    list.innerHTML = results.length
       ? results
           .map(function (job) {
-            var count = overlap(job);
             return (
-              '<article class="panel job-card"><span class="category">' +
-              job.category +
-              "</span><h3>" +
-              job.name +
-              "</h3><p>" +
-              job.text +
+              '<article class="panel job-card"><h3>' +
+              escapeHtml(job.name) +
+              "</h3>" +
+              "<p>" +
+              escapeHtml((job.mainTasks || []).join(" · ")) +
               "</p><div>" +
-              job.skills
-                .map(function (skill) {
-                  return '<span class="badge">' + skill + "</span>";
+              (job.competencies || [])
+                .map(function (name) {
+                  return '<span class="badge">' + escapeHtml(name) + "</span>";
                 })
                 .join("") +
-              "</div>" +
-              (count
-                ? '<strong class="match">내 역량 ' + count + "개 연결</strong>"
+              '</div><strong class="match">연결된 내 역량: ' +
+              escapeHtml((job.matchedCompetencies || []).join(", ")) +
+              "</strong><p>" +
+              escapeHtml(job.reason || "") +
+              "</p>" +
+              (job.experienceExample
+                ? '<p class="muted">' +
+                  escapeHtml(job.experienceExample) +
+                  "</p>"
                 : "") +
               "</article>"
             );
           })
           .join("")
-      : '<div class="empty"><strong>검색 결과가 없어요</strong><p>다른 검색어나 분야를 선택해 주세요.</p></div>';
+      : '<div class="empty"><strong>검색 결과가 없어요</strong><p>다른 검색어를 입력해 보세요.</p></div>';
   }
-  document.getElementById("job-search").addEventListener("input", render);
-  document.getElementById("job-filter").addEventListener("change", render);
-  render();
+
+  search.addEventListener("input", render);
+
+  try {
+    // 경험별 변환 결과에서 추천에 쓸 역량 ID를 모은다
+    var experiences = await window.ExperienceApi.listAll();
+    var conversions = await Promise.all(
+      experiences.map(function (item) {
+        return window.ExperienceApi.listConversions(item.experienceId);
+      }),
+    );
+    var ids = [];
+    conversions.forEach(function (items) {
+      items.forEach(function (conversion) {
+        (conversion.competencies || []).forEach(function (competency) {
+          if (ids.indexOf(competency.competencyId) === -1)
+            ids.push(competency.competencyId);
+        });
+      });
+    });
+
+    if (!ids.length) {
+      note.textContent =
+        "직무 추천을 보려면 먼저 경험을 등록하고 AI 역량 변환 결과를 저장해 주세요.";
+      list.innerHTML =
+        '<div class="empty"><a class="button primary" href="experience.html">경험 기록하기</a></div>';
+      return;
+    }
+
+    // 모은 역량 ID를 보내 직무 추천을 요청한다
+    recommendations = await window.JobApi.recommendations(ids);
+    note.textContent =
+      "저장된 역량 " +
+      ids.length +
+      "개와 연결되는 직무를 보여줍니다. 직무 예시는 탐색을 돕기 위한 안내입니다.";
+    render();
+  } catch (error) {
+    note.textContent = error.message;
+    list.innerHTML =
+      '<div class="empty"><a href="login.html">다시 로그인</a></div>';
+  }
 });
